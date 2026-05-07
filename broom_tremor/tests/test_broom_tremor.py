@@ -26,3 +26,59 @@ def test_contact_strength_distribution():
         return c*quad(f, a_min, x)[0] - 0.5
     
     assert_allclose(brentq(f2, a_min, a_max), contact_strength_distribution(0.5, a_min, a_max), atol=1.e-10, rtol=1.e-8)
+
+def test_contact_strength():
+
+    class fake_rng(object):
+        def random(self):
+            return 0.5
+            
+    class broom_tremor2(broom_tremor):
+        def _init_contacts(self):
+            self.contact_generators = [fake_rng()]*self.n_contacts
+
+    a_min=1.e-6
+    a_max=1.e-5
+    x = 1.e-7
+
+    contact = contact_strength_distribution(0.5, a_min, a_max)
+
+    bt = broom_tremor2(n_contacts=10, a_min=a_min, a_max=a_max, gamma=10., m=3.e-3, v0=1.e-9, sigma_d=1.e-1, k=3.e2)
+
+    assert_allclose(bt.contact_strength(x), 10.*10.*x)
+    
+    bt = broom_tremor2(n_contacts=100, a_min=a_min, a_max=a_max, gamma=10., m=3.e-3, v0=1.e-9, sigma_d=1.e-1, k=3.e2)
+    
+    assert_allclose(bt.contact_strength(x), 100.*10.*x)
+    
+    bt = broom_tremor2(n_contacts=10, a_min=a_min, a_max=a_max, gamma=20., m=3.e-3, v0=1.e-9, sigma_d=1.e-1, k=3.e2)
+    
+    assert_allclose(bt.contact_strength(x), 10.*20.*x)
+    
+    x = contact + 1.e-7
+    
+    bt = broom_tremor2(n_contacts=1, a_min=a_min, a_max=a_max, gamma=20., m=3.e-3, v0=1.e-9, sigma_d=1.e-1, k=3.e2)
+    
+    assert_allclose(bt.contact_strength(x), 20.*1.e-7)
+    
+    class fake_rng2(object):
+        def random(self):
+            return 0.75
+            
+    class broom_tremor3(broom_tremor):
+        def _init_contacts(self):
+            self.contact_generators = [fake_rng(), fake_rng2()]
+            
+    bt = broom_tremor3(n_contacts=2, a_min=a_min, a_max=a_max, gamma=20., m=3.e-3, v0=1.e-9, sigma_d=1.e-1, k=3.e2)
+    
+    contact2 = contact_strength_distribution(0.75, a_min, a_max)
+    
+    assert x < contact2
+    
+    assert_allclose(bt.contact_strength(x), 20.*(1.e-7 + x))
+    
+    bt = broom_tremor(n_contacts=2, a_min=a_min, a_max=a_max, gamma=20., m=3.e-3, v0=1.e-9, sigma_d=1.e-1, k=3.e2)
+    
+    with pytest.raises(AssertionError):
+        bt.contact_strength(-1.)
+        
