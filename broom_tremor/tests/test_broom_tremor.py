@@ -81,4 +81,13 @@ def test_contact_strength():
     
     with pytest.raises(AssertionError):
         bt.contact_strength(-1.)
-        
+
+def test_check_params():
+    
+    bt = broom_tremor(n_contacts=2, a_min=1.e-6, a_max=1.e-6, gamma=20., m=3.e-3, v0=1.e-9, sigma_d=1.e-1, k=3.e2)
+    
+    assert_allclose(bt._check_params([2., 2.]), (2., 2.))
+    
+    with pytest.raises(AssertionError):
+        bt._check_params([-1., 2.])
+
