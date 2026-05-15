@@ -60,6 +60,8 @@ class broom_tremor(object):
     def __call__(self, t, y):
         # unpack y variables
         
+        assert t >= 0., "Time must be non-negative"
+        
         print("Current time: {}".format(t))
         
         x, v = self._check_params(y)

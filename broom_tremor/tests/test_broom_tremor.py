@@ -3,6 +3,7 @@ from numpy.testing import assert_allclose
 import pytest
 from scipy.integrate import quad
 from scipy.optimize import brentq
+import numpy as np
 
 def test_contact_strength_distribution():
     assert_allclose(contact_strength_distribution(0., 1.e-6, 1.e-5), 1.e-6)
@@ -91,3 +92,47 @@ def test_check_params():
     with pytest.raises(AssertionError):
         bt._check_params([-1., 2.])
 
+def test_broom_tremor_call():
+    
+    bt = broom_tremor(n_contacts=2, a_min=1.e-6, a_max=1.e-6, gamma=0., m=3.e-3, v0=1.e-9, sigma_d=0., k=0.)
+
+    assert_allclose(bt(0., [0., 1.]), [1., 0.])
+    
+    bt = broom_tremor(n_contacts=2, a_min=1.e-6, a_max=1.e-6, gamma=0., m=3.e-3, v0=1.e-9, sigma_d=0., k=1.)
+    
+    assert_allclose(bt(0., [0., 0.]), [0., 0.])
+    assert_allclose(bt(1., [0., 0.]), [0., 1.e-9/3.e-3])
+    assert_allclose(bt(1., [1.e-10, 0.]), [0., 1.*(1.e-9*1.-1.e-10)/3.e-3])
+    
+    class fake_rng(object):
+        def random(self):
+            return 0.5
+            
+    class broom_tremor2(broom_tremor):
+        def _init_contacts(self):
+            self.contact_generators = [fake_rng()]*self.n_contacts
+
+    a_min=1.e-6
+    a_max=1.e-5
+    x = 1.e-7
+
+    contact = contact_strength_distribution(0.5, a_min, a_max)
+    
+    x = contact + 1.e-7
+    
+    bt = broom_tremor2(n_contacts=1, a_min=a_min, a_max=a_max, gamma=20., m=3.e-3, v0=1.e-9, sigma_d=1.e-1, k=0.)
+    
+    assert_allclose(bt(0., [x, 0.]), [0., -20.*1.e-7/3.e-3])
+    
+    bt = broom_tremor(n_contacts=2, a_min=1.e-6, a_max=1.e-6, gamma=0., m=3.e-3, v0=1.e-9, sigma_d=1., k=0.)
+    
+    assert_allclose(bt(0., [0., 0.]), [0., 0.])
+    assert_allclose(bt(0., [0., 1.e-9]), [1.e-9, -np.log((1.e-9 + 1.e-9)/1.e-9)/3.e-3])
+    
+    bt = broom_tremor(n_contacts=2, a_min=1.e-6, a_max=1.e-6, gamma=0., m=3.e-3, v0=1.e-9, sigma_d=1., k=0.)
+    
+    with pytest.raises(AssertionError):
+        bt(-1., [0., 0.])
+    with pytest.raises(AssertionError):
+        bt(0., [-1., 0.])
+    
