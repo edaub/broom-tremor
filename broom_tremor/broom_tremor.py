@@ -75,6 +75,8 @@ class broom_tremor(object):
         
     def jac(self, t, y):
         
+        assert t >= 0., "Time must be non-negative"
+        
         x, v = self._check_params(y)
         
         jac = np.zeros((2,2))

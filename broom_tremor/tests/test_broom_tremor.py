@@ -136,3 +136,26 @@ def test_broom_tremor_call():
     with pytest.raises(AssertionError):
         bt(0., [-1., 0.])
     
+    
+def test_broom_tremor_jac():
+    
+    bt = broom_tremor(n_contacts=2, a_min=1.e-6, a_max=1.e-6, gamma=10., m=3.e-3, v0=1.e-9, sigma_d=1., k=3.)
+
+    dx = 1.e-9
+    dv = 1.e-13
+    t = 1.e3
+    x = 1.e-7
+    v = 1.e-5
+    
+    dydx = (bt(t, [x + dx, v]) - bt(t, [x, v]))/dx
+    assert_allclose(dydx[0], bt.jac(t, [x, v])[0,0])
+    assert_allclose(dydx[1], bt.jac(t, [x, v])[1,0])
+    
+    dydv = (bt(t, [x, v + dv]) - bt(t, [x, v]))/dv
+    assert_allclose(dydv[0], bt.jac(t, [x, v])[0,1])
+    assert_allclose(dydv[1], bt.jac(t, [x, v])[1,1])
+    
+    with pytest.raises(AssertionError):
+        bt.jac(-1., [0., 0.])
+    with pytest.raises(AssertionError):
+        bt.jac(0., [-1., 0.])
